@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CB Menu</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Cairo', 'Segoe UI', sans-serif;
+            background: transparent;
+            overflow: hidden;
+            color: white;
+        }
+
+        /* Container */
+        .menu-container {
+            position: fixed;
+            top: 50%;
+            right: 100px;
+            transform: translateY(-50%) translateX(500px);
+            width: 420px;
+            background: linear-gradient(135deg, 
+                rgba(15, 15, 25, 0.98) 0%, 
+                rgba(25, 25, 40, 0.98) 50%, 
+                rgba(20, 20, 35, 0.98) 100%);
+            border-radius: 20px;
+            box-shadow: 
+                0 30px 80px rgba(0, 0, 0, 0.7),
+                0 0 0 1px rgba(102, 126, 234, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .menu-container.visible {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+        }
+
+        /* Header */
+        .menu-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 25px 30px;
+            border-radius: 20px 20px 0 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, 
+                transparent, 
+                rgba(255, 255, 255, 0.1), 
+                transparent);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .menu-title {
+            font-size: 28px;
+            font-weight: 800;
+            color: white;
+            text-shadow: 
+                0 2px 10px rgba(0, 0, 0, 0.5),
+                0 0 30px rgba(102, 126, 234, 0.5);
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .menu-breadcrumb {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .breadcrumb-icon {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-height: 55px;
+            align-items: center;
+        }
+
+        .status-badge {
+            background: linear-gradient(135deg, 
+                rgba(102, 126, 234, 0.25), 
+                rgba(118, 75, 162, 0.25));
+            color: #a5b4fc;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid rgba(102, 126, 234, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-badge.active {
+            background: linear-gradient(135deg, 
+                rgba(74, 222, 128, 0.25), 
+                rgba(34, 197, 94, 0.25));
+            color: #86efac;
+            border-color: rgba(74, 222, 128, 0.5);
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.3);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Content */
+        .menu-content {
+            max-height: 450px;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .menu-content::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .menu-content::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            margin: 5px;
+        }
+
+        .menu-content::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 10px;
+            border: 2px solid rgba(15, 15, 25, 0.5);
+        }
+
+        .menu-content::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #764ba2, #667eea);
+        }
+
+        /* Options */
+        .menu-option {
+            background: linear-gradient(135deg, 
+                rgba(255, 255, 255, 0.05), 
+                rgba(255, 255, 255, 0.02));
+            margin: 10px 0;
+            padding: 16px 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-option::before {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            height: 100%;
+            width: 0;
+            background: linear-gradient(90deg, 
+                transparent, 
+                rgba(102, 126, 234, 0.2));
+            transition: width 0.3s ease;
+        }
+
+        .menu-option:hover {
+            background: linear-gradient(135deg, 
+                rgba(255, 255, 255, 0.08), 
+                rgba(255, 255, 255, 0.05));
+            transform: translateX(-5px);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .menu-option:hover::before {
+            width: 100%;
+        }
+
+        .menu-option.selected {
+            background: linear-gradient(135deg, 
+                rgba(102, 126, 234, 0.3), 
+                rgba(118, 75, 162, 0.3));
+            border-color: #667eea;
+            transform: translateX(-8px) scale(1.02);
+            box-shadow: 
+                0 8px 25px rgba(102, 126, 234, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .menu-option.selected .option-label {
+            color: white;
+            text-shadow: 0 2px 10px rgba(102, 126, 234, 0.5);
+        }
+
+        .option-label {
+            font-size: 16px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.95);
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Toggle Switch */
+        .option-toggle {
+            width: 54px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            position: relative;
+            transition: all 0.3s ease;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .option-toggle.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-color: #667eea;
+            box-shadow: 
+                inset 0 2px 5px rgba(0, 0, 0, 0.3),
+                0 0 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .option-toggle::after {
+            content: '';
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: linear-gradient(135deg, #ffffff, #e0e7ff);
+            border-radius: 50%;
+            top: 1px;
+            right: 1px;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 
+                0 2px 8px rgba(0, 0, 0, 0.3),
+                0 0 0 2px rgba(255, 255, 255, 0.1);
+        }
+
+        .option-toggle.active::after {
+            right: 28px;
+            background: linear-gradient(135deg, #ffffff, #ddd6fe);
+            box-shadow: 
+                0 2px 8px rgba(0, 0, 0, 0.4),
+                0 0 0 2px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Arrow */
+        .option-arrow {
+            color: #667eea;
+            font-size: 24px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            filter: drop-shadow(0 2px 5px rgba(102, 126, 234, 0.5));
+        }
+
+        .menu-option:hover .option-arrow {
+            transform: translateX(-5px);
+            color: #764ba2;
+        }
+
+        /* Footer */
+        .menu-footer {
+            padding: 18px 25px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 0 0 20px 20px;
+            border-top: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .footer-hint {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .key-hint {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .key {
+            background: linear-gradient(135deg, 
+                rgba(102, 126, 234, 0.3), 
+                rgba(118, 75, 162, 0.3));
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            color: white;
+            font-size: 11px;
+            border: 1px solid rgba(102, 126, 234, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 
+                0 2px 8px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        /* Notifications */
+        .notification-container {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            width: 400px;
+        }
+
+        .notification {
+            background: linear-gradient(135deg, 
+                rgba(15, 15, 25, 0.98), 
+                rgba(25, 25, 40, 0.98));
+            padding: 18px 25px;
+            border-radius: 15px;
+            margin-bottom: 12px;
+            box-shadow: 
+                0 15px 40px rgba(0, 0, 0, 0.6),
+                0 0 0 1px rgba(255, 255, 255, 0.1);
+            border-right: 4px solid;
+            animation: slideDown 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            backdrop-filter: blur(20px);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .notification.success {
+            border-right-color: #4ade80;
+        }
+
+        .notification.error {
+            border-right-color: #f87171;
+        }
+
+        .notification.info {
+            border-right-color: #60a5fa;
+        }
+
+        .notification-icon {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .notification.success .notification-icon {
+            color: #4ade80;
+        }
+
+        .notification.error .notification-icon {
+            color: #f87171;
+        }
+
+        .notification.info .notification-icon {
+            color: #60a5fa;
+        }
+
+        .notification-message {
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            flex: 1;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.3;
+        }
+
+        .empty-state-text {
+            font-size: 14px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <!-- Notifications -->
+    <div class="notification-container" id="notificationContainer"></div>
+
+    <!-- Main Menu -->
+    <div class="menu-container" id="menuContainer">
+        <div class="menu-header">
+            <div class="header-content">
+                <div class="menu-title">⚡ CB MENU</div>
+                <div class="menu-breadcrumb">
+                    <span class="breadcrumb-icon">📍</span>
+                    <span id="breadcrumb">Main Menu</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-bar" id="statusBar">
+            <div class="status-badge">Ready</div>
+        </div>
+
+        <div class="menu-content" id="menuContent">
+            <div class="empty-state">
+                <div class="empty-state-icon">🎮</div>
+                <div class="empty-state-text">Waiting for data...</div>
+            </div>
+        </div>
+
+        <div class="menu-footer">
+            <div class="footer-hint">
+                <div class="key-hint">
+                    <span class="key">↑ ↓</span>
+                    <span>Navigate</span>
+                </div>
+                <div class="key-hint">
+                    <span class="key">Enter</span>
+                    <span>Select</span>
+                </div>
+                <div class="key-hint">
+                    <span class="key">Back</span>
+                    <span>Return</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let menuData = {
+            visible: false,
+            currentCategory: null,
+            currentOption: 1,
+            options: [],
+            states: {}
+        };
+
+        // Listen for messages from FiveM
+        window.addEventListener('message', function(event) {
+            const data = event.data;
+
+            if (data.type === 'updateMenu') {
+                menuData = data;
+                updateMenuUI();
+            } else if (data.type === 'showNotification') {
+                showNotification(data.message, data.notifType);
+            }
+        });
+
+        function updateMenuUI() {
+            const container = document.getElementById('menuContainer');
+            const content = document.getElementById('menuContent');
+            const breadcrumb = document.getElementById('breadcrumb');
+
+            // Show/hide menu
+            if (menuData.visible) {
+                container.classList.add('visible');
+            } else {
+                container.classList.remove('visible');
+            }
+
+            // Update breadcrumb
+            if (menuData.currentCategory) {
+                breadcrumb.textContent = menuData.currentCategory;
+            } else {
+                breadcrumb.textContent = 'Main Menu';
+            }
+
+            // Update status bar
+            updateStatusBar();
+
+            // Render options
+            content.innerHTML = '';
+            if (menuData.options && menuData.options.length > 0) {
+                menuData.options.forEach((option, index) => {
+                    const optionElement = createOptionElement(option, index + 1);
+                    content.appendChild(optionElement);
+                });
+            } else {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📂</div>
+                        <div class="empty-state-text">No options available</div>
+                    </div>
+                `;
+            }
+        }
+
+        function createOptionElement(option, index) {
+            const div = document.createElement('div');
+            div.className = 'menu-option';
+            
+            if (index === menuData.currentOption) {
+                div.classList.add('selected');
+            }
+
+            const label = document.createElement('span');
+            label.className = 'option-label';
+            label.textContent = option.label;
+            div.appendChild(label);
+
+            // Toggle switch
+            if (option.toggle) {
+                const toggle = document.createElement('div');
+                toggle.className = 'option-toggle';
+                
+                const stateKey = getStateKey(option.label);
+                if (menuData.states && menuData.states[stateKey]) {
+                    toggle.classList.add('active');
+                }
+                
+                div.appendChild(toggle);
+            } 
+            // Submenu arrow
+            else if (option.submenu) {
+                const arrow = document.createElement('span');
+                arrow.className = 'option-arrow';
+                arrow.textContent = '◄';
+                div.appendChild(arrow);
+            }
+
+            return div;
+        }
+
+        function getStateKey(label) {
+            const stateMap = {
+                'God Mode': 'godMode',
+                'NoClip': 'noClip',
+                'Infinite Stamina': 'infiniteStamina',
+                'Super Jump': 'superJump',
+                'Fast Run': 'fastRun',
+                'Invisible': 'invisible',
+                'God Mode Vehicle': 'godModeVehicle',
+                'Night Vision': 'nightVision',
+                'Thermal Vision': 'thermalVision',
+                'Infinite Ammo': 'infiniteAmmo',
+                'No Reload': 'noReload',
+                'Rainbow Paint': 'rainbowPaint',
+                'Advanced Freecam': 'cam_active'
+            };
+            return stateMap[label] || label.toLowerCase().replace(/\s+/g, '');
+        }
+
+        function updateStatusBar() {
+            const statusBar = document.getElementById('statusBar');
+            statusBar.innerHTML = '';
+
+            const activeStates = [];
+            if (menuData.states) {
+                if (menuData.states.godMode) activeStates.push('🛡️ God Mode');
+                if (menuData.states.noClip) activeStates.push('👻 NoClip');
+                if (menuData.states.infiniteAmmo) activeStates.push('∞ Ammo');
+                if (menuData.states.nightVision) activeStates.push('🌙 Night Vision');
+                if (menuData.states.cam_active) activeStates.push('📷 Freecam');
+                if (menuData.states.rainbowPaint) activeStates.push('🌈 Rainbow');
+            }
+
+            if (activeStates.length === 0) {
+                const badge = document.createElement('div');
+                badge.className = 'status-badge';
+                badge.textContent = '✓ Ready';
+                statusBar.appendChild(badge);
+            } else {
+                activeStates.forEach(state => {
+                    const badge = document.createElement('div');
+                    badge.className = 'status-badge active';
+                    badge.textContent = state;
+                    statusBar.appendChild(badge);
+                });
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const container = document.getElementById('notificationContainer');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            
+            const icons = {
+                success: '✓',
+                error: '✕',
+                info: 'ℹ'
+            };
+            
+            const icon = document.createElement('div');
+            icon.className = 'notification-icon';
+            icon.textContent = icons[type] || icons.info;
+            
+            const messageEl = document.createElement('div');
+            messageEl.className = 'notification-message';
+            messageEl.textContent = message;
+            
+            notification.appendChild(icon);
+            notification.appendChild(messageEl);
+            container.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'slideDown 0.3s ease reverse';
+                setTimeout(() => {
+                    notification.remove();
+                }, 300);
+            }, 3500);
+        }
+
+        // Demo on load
+        setTimeout(() => {
+            showNotification('CB Menu UI Connected Successfully!', 'success');
+        }, 800);
+
+        // Demo menu for testing (remove in production)
+        setTimeout(() => {
+            menuData = {
+                visible: true,
+                currentCategory: null,
+                currentOption: 2,
+                options: [
+                    {label: "Online Player Options", submenu: true},
+                    {label: "Self Options", submenu: true},
+                    {label: "Vehicle Options", submenu: true},
+                    {label: "Teleport Options", submenu: true},
+                    {label: "Weapon Options", submenu: true},
+                    {label: "Server", submenu: true},
+                    {label: "Visual", submenu: true},
+                    {label: "Misc Options", submenu: true}
+                ],
+                states: {
+                    godMode: true,
+                    infiniteAmmo: true,
+                    nightVision: false
+                }
+            };
+            updateMenuUI();
+        }, 1500);
+    </script>
+</body>
+</html>
