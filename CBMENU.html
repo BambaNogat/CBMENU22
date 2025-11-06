@@ -20,7 +20,6 @@
             color: white;
         }
 
-        /* Container */
         .menu-container {
             position: fixed;
             top: 50%;
@@ -46,7 +45,6 @@
             transform: translateY(-50%) translateX(0);
         }
 
-        /* Header */
         .menu-header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             padding: 25px 30px;
@@ -104,7 +102,6 @@
             opacity: 0.7;
         }
 
-        /* Status Bar */
         .status-bar {
             padding: 15px 20px;
             background: rgba(0, 0, 0, 0.3);
@@ -145,7 +142,6 @@
             50% { opacity: 0.7; }
         }
 
-        /* Content */
         .menu-content {
             max-height: 450px;
             overflow-y: auto;
@@ -172,7 +168,6 @@
             background: linear-gradient(135deg, #764ba2, #667eea);
         }
 
-        /* Options */
         .menu-option {
             background: linear-gradient(135deg, 
                 rgba(255, 255, 255, 0.05), 
@@ -240,7 +235,6 @@
             z-index: 1;
         }
 
-        /* Toggle Switch */
         .option-toggle {
             width: 54px;
             height: 28px;
@@ -283,7 +277,6 @@
                 0 0 0 2px rgba(102, 126, 234, 0.3);
         }
 
-        /* Arrow */
         .option-arrow {
             color: #667eea;
             font-size: 24px;
@@ -297,7 +290,6 @@
             color: #764ba2;
         }
 
-        /* Footer */
         .menu-footer {
             padding: 18px 25px;
             background: rgba(0, 0, 0, 0.4);
@@ -339,7 +331,6 @@
                 inset 0 1px 0 rgba(255, 255, 255, 0.2);
         }
 
-        /* Notifications */
         .notification-container {
             position: fixed;
             top: 30px;
@@ -414,7 +405,6 @@
             flex: 1;
         }
 
-        /* Empty State */
         .empty-state {
             text-align: center;
             padding: 40px 20px;
@@ -434,10 +424,8 @@
     </style>
 </head>
 <body>
-    <!-- Notifications -->
     <div class="notification-container" id="notificationContainer"></div>
 
-    <!-- Main Menu -->
     <div class="menu-container" id="menuContainer">
         <div class="menu-header">
             <div class="header-content">
@@ -456,7 +444,7 @@
         <div class="menu-content" id="menuContent">
             <div class="empty-state">
                 <div class="empty-state-icon">🎮</div>
-                <div class="empty-state-text">Waiting for data...</div>
+                <div class="empty-state-text">Waiting for connection...</div>
             </div>
         </div>
 
@@ -487,15 +475,42 @@
             states: {}
         };
 
-        // Listen for messages from FiveM
+        // ========================================
+        // Communication Bridge for FiveM Injectors
+        // ========================================
+        
+        // Method 1: Listen for PostMessage (works with most injectors)
         window.addEventListener('message', function(event) {
-            const data = event.data;
+            try {
+                const data = event.data;
+                if (data.type === 'updateMenu') {
+                    menuData = data;
+                    updateMenuUI();
+                } else if (data.type === 'showNotification') {
+                    showNotification(data.message, data.notifType);
+                }
+            } catch(e) {
+                console.error('Message handler error:', e);
+            }
+        });
 
-            if (data.type === 'updateMenu') {
-                menuData = data;
+        // Method 2: Polling for data from global window object
+        // Some injectors expose data this way
+        setInterval(function() {
+            if (window.CBMenuData) {
+                const newData = JSON.parse(JSON.stringify(window.CBMenuData));
+                if (JSON.stringify(newData) !== JSON.stringify(menuData)) {
+                    menuData = newData;
+                    updateMenuUI();
+                }
+            }
+        }, 100);
+
+        // Method 3: Custom event listener
+        document.addEventListener('CBMenuUpdate', function(e) {
+            if (e.detail) {
+                menuData = e.detail;
                 updateMenuUI();
-            } else if (data.type === 'showNotification') {
-                showNotification(data.message, data.notifType);
             }
         });
 
@@ -504,24 +519,20 @@
             const content = document.getElementById('menuContent');
             const breadcrumb = document.getElementById('breadcrumb');
 
-            // Show/hide menu
             if (menuData.visible) {
                 container.classList.add('visible');
             } else {
                 container.classList.remove('visible');
             }
 
-            // Update breadcrumb
             if (menuData.currentCategory) {
                 breadcrumb.textContent = menuData.currentCategory;
             } else {
                 breadcrumb.textContent = 'Main Menu';
             }
 
-            // Update status bar
             updateStatusBar();
 
-            // Render options
             content.innerHTML = '';
             if (menuData.options && menuData.options.length > 0) {
                 menuData.options.forEach((option, index) => {
@@ -551,7 +562,6 @@
             label.textContent = option.label;
             div.appendChild(label);
 
-            // Toggle switch
             if (option.toggle) {
                 const toggle = document.createElement('div');
                 toggle.className = 'option-toggle';
@@ -563,7 +573,6 @@
                 
                 div.appendChild(toggle);
             } 
-            // Submenu arrow
             else if (option.submenu) {
                 const arrow = document.createElement('span');
                 arrow.className = 'option-arrow';
@@ -653,35 +662,12 @@
             }, 3500);
         }
 
-        // Demo on load
+        // Connection test
         setTimeout(() => {
-            showNotification('CB Menu UI Connected Successfully!', 'success');
-        }, 800);
+            showNotification('CB Menu UI Loaded - Waiting for Lua connection...', 'info');
+        }, 500);
 
-        // Demo menu for testing (remove in production)
-        setTimeout(() => {
-            menuData = {
-                visible: true,
-                currentCategory: null,
-                currentOption: 2,
-                options: [
-                    {label: "Online Player Options", submenu: true},
-                    {label: "Self Options", submenu: true},
-                    {label: "Vehicle Options", submenu: true},
-                    {label: "Teleport Options", submenu: true},
-                    {label: "Weapon Options", submenu: true},
-                    {label: "Server", submenu: true},
-                    {label: "Visual", submenu: true},
-                    {label: "Misc Options", submenu: true}
-                ],
-                states: {
-                    godMode: true,
-                    infiniteAmmo: true,
-                    nightVision: false
-                }
-            };
-            updateMenuUI();
-        }, 1500);
+        console.log('[CB Menu] UI Ready - Listening for updates');
     </script>
 </body>
 </html>
